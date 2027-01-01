@@ -1,65 +1,101 @@
 const db = require('../utils/db-connection');
+const { QueryTypes } = require('sequelize');
 
-const addEntries = (req, res) => {
-    const { email, name } = req.body;
+//add students
+const addEntries = async (req, res) => {
+    try {
+        const { name, email } = req.body;
 
-    const insertQuery = 'INSERT INTO students (email, name) VALUES (?, ?)';
+        await db.query(
+            'INSERT INTO Students (name, email) VALUES (?, ?)',
+            {
+                replacements: [name, email],
+                type: QueryTypes.INSERT
+            }
+        );
 
-    db.execute(insertQuery, [email, name], (err) => {
-        if (err) {
-            console.log(err.message);
-            res.status(500).send(err.message);
-            connection.end();
-            return;
-        }
+        res.status(201).json({
+            message: 'Student added successfully'
+        });
 
-        console.log("Value has been inserted");
+    } catch (error) {
+        res.status(500).json({
+            error: error.message
+        });
+    }
+};
+// GET ALL STUDENTS
+const getEntries = async (req, res) => {
+    try {
+        const students = await db.query(
+            'SELECT * FROM Students',
+            {
+                type: QueryTypes.SELECT
+            }
+        );
 
-        res.status(200).send(`Student with name ${name} successfully added`);
-    });
+        res.status(200).json(students);
+
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
 };
 
-const updateEntry =(req,res)=>{
-    const{id}=req.params;
-    const{name}=req.body;
-    const updateQuery = 'UPDATE students set name=? WHERE id =?';
 
-    db.execute(updateQuery,[name,id],(err,result)=>{
 
-        if(err){
-            console.log(err.message);
-            res.status(500).send(err.message);
-            db.end();
-            return ;
-        }
 
-        if(result.affectedRows===0){
-            res.status(400).send("student not found");
-            return;
-        }
 
-        res.status(200).send("user has been updated");
 
-    })
-}
-const deleteEntry =(req,res)=>{
-    const{id}=req.params;
-    const deleteQuery='DELETE FROM students where id=?';
-    
-    db.execute(deleteQuery,[id],(err,result)=>{
-        if(err){
-            console.log(err.message);
-            res.status(500).send(err.message);
-        }
-        
-        if(result.affectedRows===0){
-            res.status(404).send("student is not found");
-            return;
-        }
-        res.status(200).send(`user with ${id} is deleted`);
-    })
-}
+// UPDATE STUDENT
+
+const updateEntry = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { name, email } = req.body;
+
+        await db.query(
+            'UPDATE Students SET name = ?, email = ? WHERE id = ?',
+            {
+                replacements: [name, email, id],
+                type: QueryTypes.UPDATE
+            }
+        );
+
+        res.status(200).json({
+            message: 'Student updated successfully'
+        });
+
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+};
+
+// DELETE STUDENT
+const deleteEntry = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        const result = await db.query(
+            'DELETE FROM Students WHERE id = ?',
+            {
+                replacements: [id],
+                type: QueryTypes.DELETE
+            }
+        );
+
+        res.status(200).json({
+            message: 'Student deleted successfully',
+            result
+        });
+
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+};
+
+
 module.exports = {
+    getEntries,
     addEntries,
     updateEntry,
     deleteEntry
